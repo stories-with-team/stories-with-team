@@ -41,9 +41,9 @@
     "@types/node": "^22.17.2",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "@vitest/browser": "^4.1.10",
-    "@vitest/browser-playwright": "^4.1.11",
-    "@vitest/coverage-v8": "^4.1.8",
+    "@vitest/browser": "^4.1.12",
+    "@vitest/browser-playwright": "^4.1.12",
+    "@vitest/coverage-v8": "^4.1.12",
     "eslint": "^9",
     "eslint-config-next": "^16.3.5",
     "eslint-plugin-storybook": "^10.2.3",
@@ -55,6 +55,9 @@
     "tailwind-variants": "^2.1.0",
     "tailwindcss": "^4",
     "typescript": "^5",
-    "vitest": "^4.1.8"
+    "vitest": "^4.1.12"
+  },
+  "overrides": {
+    "@joshwooding/vite-plugin-react-docgen-typescript": "^0.9.1"
   }
 }

@@ -5,10 +5,11 @@ import StoryBoard, { SelectedElement } from './StoryBoard'
 import MarkdownEditor from './MarkdownEditor'
 import { markdown2storyMap, storyMap2markdown } from '@/lib/md2storyMap'
 import { createStoryMapHtml, storyMapExportFilename } from '@/lib/storyMapExport'
-import { NotebookText, Keyboard, X, Check, LoaderCircle, TriangleAlert, Download } from 'lucide-react'
+import { NotebookText, Keyboard, X, Check, LoaderCircle, TriangleAlert, Download, Users } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { StoryMap } from '@/interface/StoryMap'
+import { usePresence } from '@/lib/usePresence'
 
 type Props = {
   markdown: string,
@@ -32,6 +33,8 @@ const Main = (props: Props) => {
   const [selectedElement, setSelectedElement] = useState<SelectedElement | null>(null)
   const [editorError, setEditorError] = useState(false)
   const [saveState, setSaveState] = useState<SaveState>('saved')
+  const [isEditing, setIsEditing] = useState(false)
+  const { participants, participantId, connected, hasError: presenceError } = usePresence(mode, isEditing)
 
   async function persistChange(newMarkdown: string) {
     setSaveState('saving')
@@ -46,10 +49,12 @@ const Main = (props: Props) => {
   function toStoryboardMode() {
     if (editorError) return
     setMode('storyboard')
+    setIsEditing(false)
   }
 
   function toMarkdownMode() {
     setMode('markdown')
+    setIsEditing(false)
   }
 
   const handleDetailOrderChange = (newStoryMap: StoryMap) => {
@@ -86,7 +91,33 @@ const Main = (props: Props) => {
               {saveState === 'saved' && <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />}
               {saveState === 'error' && <TriangleAlert className="h-3.5 w-3.5 text-destructive" aria-hidden="true" />}
               <span>{saveState === 'saving' ? 'Saving...' : saveState === 'error' ? 'Save failed' : 'Saved'}</span>
+              <span className="mx-1 text-border" aria-hidden="true">|</span>
+              <Users className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>
+                {presenceError ? 'Presence unavailable' : connected ? `${participants.length} here` : 'Connecting...'}
+              </span>
             </div>
+            {connected && participants.length > 0 && (
+              <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Collaborators" aria-live="polite">
+                {participants.map((participant) => {
+                  const activity = participant.away
+                    ? 'Away'
+                    : participant.mode === 'markdown'
+                      ? participant.editing ? 'Editing Markdown' : 'Viewing Markdown'
+                      : participant.editing ? 'Editing storyboard' : 'Viewing storyboard'
+
+                  return (
+                    <li
+                      key={participant.id}
+                      className="rounded-full border bg-muted/40 px-2.5 py-1 text-xs text-muted-foreground"
+                      title={`${participant.name}${participant.id === participantId ? ' (you)' : ''} — ${activity}`}
+                    >
+                      {participant.name}{participant.id === participantId ? ' (you)' : ''}: {activity}
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex items-center rounded-lg border bg-muted/40 p-1" role="tablist" aria-label="View mode">
@@ -129,9 +160,19 @@ const Main = (props: Props) => {
           </div>
         </header>
         {mode === 'storyboard' ? (
-          <StoryBoard storyMap={storyMap} onSelect={setSelectedElement} onDetailOrderChange={handleDetailOrderChange} />
+          <StoryBoard
+            storyMap={storyMap}
+            onSelect={setSelectedElement}
+            onDetailOrderChange={handleDetailOrderChange}
+            onEditingChange={setIsEditing}
+          />
         ) : (
-          <MarkdownEditor content={markdown} onChange={persistChange} onErrorStateChange={setEditorError} />
+          <MarkdownEditor
+            content={markdown}
+            onChange={persistChange}
+            onErrorStateChange={setEditorError}
+            onEditingChange={setIsEditing}
+          />
         )}
       </main>
 

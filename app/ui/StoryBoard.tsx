@@ -177,27 +177,32 @@ type StoryBoardProps = {
   storyMap: StoryMap
   onSelect: (elem: SelectedElement) => void
   onDetailOrderChange?: (newStoryMap: StoryMap) => void
+  onEditingChange?: (isEditing: boolean) => void
 }
 
 function StoryBoard(props: StoryBoardProps) {
-  const { storyMap, onSelect, onDetailOrderChange } = props
+  const { storyMap, onSelect, onDetailOrderChange, onEditingChange } = props
   const [draggingDetailId, setDraggingDetailId] = useState<string | null>(null)
   const [draggingStoryId, setDraggingStoryId] = useState<string | null>(null)
 
   const handleDragDetailStart = (detailId: string, _sourceStoryId: string) => {
     setDraggingDetailId(detailId)
+    onEditingChange?.(true)
   }
 
   const handleDragDetailEnd = () => {
     setDraggingDetailId(null)
+    onEditingChange?.(false)
   }
 
   const handleDragStoryStart = (storyId: string) => {
     setDraggingStoryId(storyId)
+    onEditingChange?.(true)
   }
 
   const handleDragStoryEnd = () => {
     setDraggingStoryId(null)
+    onEditingChange?.(false)
   }
 
   const handleDetailDrop = (detailId: string, sourceStoryId: string, targetStoryId: string) => {

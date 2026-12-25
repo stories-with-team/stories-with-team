@@ -4,7 +4,8 @@ import React, { useState } from 'react'
 import StoryBoard, { SelectedElement } from './StoryBoard'
 import MarkdownEditor from './MarkdownEditor'
 import { markdown2storyMap, storyMap2markdown } from '@/lib/md2storyMap'
-import { NotebookText, Keyboard, X, Check, LoaderCircle, TriangleAlert } from 'lucide-react'
+import { createStoryMapHtml, storyMapExportFilename } from '@/lib/storyMapExport'
+import { NotebookText, Keyboard, X, Check, LoaderCircle, TriangleAlert, Download } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { StoryMap } from '@/interface/StoryMap'
@@ -15,6 +16,15 @@ type Props = {
 }
 
 type SaveState = 'saved' | 'saving' | 'error'
+
+function downloadFile(filename: string, content: string, contentType: string) {
+  const url = URL.createObjectURL(new Blob([content], { type: contentType }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  link.click()
+  window.setTimeout(() => URL.revokeObjectURL(url), 0)
+}
 
 const Main = (props: Props) => {
   const { markdown, onChange } = props
@@ -49,6 +59,22 @@ const Main = (props: Props) => {
 
   const storyMap = markdown2storyMap(markdown)
 
+  function exportMarkdown() {
+    downloadFile(
+      storyMapExportFilename(storyMap.title, 'md'),
+      markdown,
+      'text/markdown;charset=utf-8',
+    )
+  }
+
+  function exportHtml() {
+    downloadFile(
+      storyMapExportFilename(storyMap.title, 'html'),
+      createStoryMapHtml(markdown),
+      'text/html;charset=utf-8',
+    )
+  }
+
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground md:flex-row">
       <main className={`min-w-0 flex-1 p-4 md:p-6 ${selectedElement ? 'pb-24 md:pb-6' : ''}`}>
@@ -62,32 +88,44 @@ const Main = (props: Props) => {
               <span>{saveState === 'saving' ? 'Saving...' : saveState === 'error' ? 'Save failed' : 'Saved'}</span>
             </div>
           </div>
-          <div className="flex items-center rounded-lg border bg-muted/40 p-1" role="tablist" aria-label="View mode">
-            <Button
-              type="button"
-              variant={mode === 'storyboard' ? 'secondary' : 'ghost'}
-              size="sm"
-              className="gap-2"
-              onClick={toStoryboardMode}
-              disabled={editorError}
-              role="tab"
-              aria-selected={mode === 'storyboard'}
-            >
-              <NotebookText className="h-4 w-4" aria-hidden="true" />
-              Storyboard
-            </Button>
-            <Button
-              type="button"
-              variant={mode === 'markdown' ? 'secondary' : 'ghost'}
-              size="sm"
-              className="gap-2"
-              onClick={toMarkdownMode}
-              role="tab"
-              aria-selected={mode === 'markdown'}
-            >
-              <Keyboard className="h-4 w-4" aria-hidden="true" />
-              Markdown
-            </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center rounded-lg border bg-muted/40 p-1" role="tablist" aria-label="View mode">
+              <Button
+                type="button"
+                variant={mode === 'storyboard' ? 'secondary' : 'ghost'}
+                size="sm"
+                className="gap-2"
+                onClick={toStoryboardMode}
+                disabled={editorError}
+                role="tab"
+                aria-selected={mode === 'storyboard'}
+              >
+                <NotebookText className="h-4 w-4" aria-hidden="true" />
+                Storyboard
+              </Button>
+              <Button
+                type="button"
+                variant={mode === 'markdown' ? 'secondary' : 'ghost'}
+                size="sm"
+                className="gap-2"
+                onClick={toMarkdownMode}
+                role="tab"
+                aria-selected={mode === 'markdown'}
+              >
+                <Keyboard className="h-4 w-4" aria-hidden="true" />
+                Markdown
+              </Button>
+            </div>
+            <div className="flex gap-2">
+              <Button type="button" variant="outline" size="sm" className="gap-2" onClick={exportMarkdown}>
+                <Download className="h-4 w-4" aria-hidden="true" />
+                Export Markdown
+              </Button>
+              <Button type="button" variant="outline" size="sm" className="gap-2" onClick={exportHtml}>
+                <Download className="h-4 w-4" aria-hidden="true" />
+                Export HTML
+              </Button>
+            </div>
           </div>
         </header>
         {mode === 'storyboard' ? (

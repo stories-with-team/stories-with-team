@@ -9,10 +9,11 @@ type Props = {
   content: string
   onChange: (content: string) => void
   onErrorStateChange?: (hasError: boolean) => void
+  onEditingChange?: (isEditing: boolean) => void
 }
 
 function MarkdownEditor(props: Props) {
-  const { content, onChange, onErrorStateChange } = props
+  const { content, onChange, onErrorStateChange, onEditingChange } = props
   const [editingContent, setEditingContent] = useState(content)
   const [hasError, setHasError] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
@@ -42,6 +43,8 @@ function MarkdownEditor(props: Props) {
         <Textarea
           value={editingContent}
           onChange={contentUpdated}
+          onFocus={() => onEditingChange?.(true)}
+          onBlur={() => onEditingChange?.(false)}
           className="min-h-[20rem] resize-y bg-background font-mono text-sm leading-6"
           placeholder="Write your storyboard markdown here..."
         />

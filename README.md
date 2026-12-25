@@ -11,6 +11,7 @@ This tool enables teams to create and share story maps, helping visualize projec
 - Rearrange cards via drag-and-drop
 - Real-time collaboration with team members
 - Manage story maps for each project
+- Export story maps as Markdown or standalone HTML
 
 ## Usage
 

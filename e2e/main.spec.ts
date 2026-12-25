@@ -1,4 +1,17 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Download } from '@playwright/test';
+
+async function readDownload(download: Download) {
+  const stream = await download.createReadStream()
+  if (!stream) {
+    throw new Error('Download stream is unavailable')
+  }
+
+  let content = ''
+  for await (const chunk of stream) {
+    content += Buffer.from(chunk).toString('utf8')
+  }
+  return content
+}
 
 test.describe('Main UI', () => {
   test.beforeEach(async ({ page }) => {
@@ -24,4 +37,27 @@ test.describe('Main UI', () => {
     await expect(page.getByRole('alert').filter({ hasText: 'Markdown is invalid' })).toContainText('Markdown is invalid');
     await expect(page.getByRole('tab', { name: 'Storyboard' })).toBeDisabled();
   });
+
+  test('should download the current story map as Markdown', async ({ page }) => {
+    const downloadPromise = page.waitForEvent('download')
+    await page.getByRole('button', { name: 'Export Markdown' }).click()
+    const download = await downloadPromise
+
+    expect(download.suggestedFilename()).toBe('Another-Story-Map-Tool.md')
+    const content = await readDownload(download)
+    expect(content).toContain('# Another Story Map Tool')
+    expect(content).toContain('### You can write a story map by a story board')
+  })
+
+  test('should download the current story map as standalone HTML', async ({ page }) => {
+    const downloadPromise = page.waitForEvent('download')
+    await page.getByRole('button', { name: 'Export HTML' }).click()
+    const download = await downloadPromise
+
+    expect(download.suggestedFilename()).toBe('Another-Story-Map-Tool.html')
+    const content = await readDownload(download)
+    expect(content).toContain('<title>Another Story Map Tool</title>')
+    expect(content).toContain('<h2 class="activity">Create a story map</h2>')
+    expect(content).toContain('<li class="detail">You can write a story map by a story board</li>')
+  })
 });

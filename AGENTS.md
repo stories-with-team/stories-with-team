@@ -9,6 +9,11 @@
 - `app/api/contents/route.ts` saves Markdown to `data/storyboard.md` and broadcasts updates to connected clients over SSE.
 - If no saved file exists, the API loads `data/initial-storyboard.md` as the initial storyboard.
 
+## Programming conventions
+
+- Prefer functional programming when creating programs.
+- Prefer pure functions, immutable data, and simple function composition; isolate side effects at function boundaries.
+
 ## Commands
 
 Use Node.js 22.

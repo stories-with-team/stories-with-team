@@ -6,26 +6,29 @@ type PresenceClient = {
   encoder: TextEncoder
 }
 
-const participants = new Map<string, ActiveParticipant>()
+let participants = new Map<string, ActiveParticipant>()
 const clients = new Set<PresenceClient>()
 const PARTICIPANT_TIMEOUT = 30_000
 
-function getActiveParticipants() {
-  const now = Date.now()
-  let changed = false
+function getActiveParticipants(
+  currentParticipants: ReadonlyMap<string, ActiveParticipant>,
+  now: number,
+) {
+  const activeParticipants = new Map(
+    [...currentParticipants].filter(([, participant]) => now - participant.lastSeen <= PARTICIPANT_TIMEOUT),
+  )
 
-  for (const [id, participant] of participants) {
-    if (now - participant.lastSeen > PARTICIPANT_TIMEOUT) {
-      participants.delete(id)
-      changed = true
-    }
+  return {
+    participants: activeParticipants,
+    active: [...activeParticipants.values()].map(({ lastSeen: _lastSeen, ...participant }) => participant),
+    changed: activeParticipants.size !== currentParticipants.size,
   }
-
-  return { active: [...participants.values()].map(({ lastSeen: _lastSeen, ...participant }) => participant), changed }
 }
 
 function broadcastParticipants() {
-  const { active } = getActiveParticipants()
+  const snapshot = getActiveParticipants(participants, Date.now())
+  participants = snapshot.participants
+  const { active } = snapshot
   const message = `event: presence\ndata: ${JSON.stringify(active)}\n\n`
 
   for (const client of clients) {
@@ -62,7 +65,9 @@ export async function GET() {
       const connectedClient = { controller, encoder: new TextEncoder() }
       client = connectedClient
       clients.add(connectedClient)
-      const { active, changed } = getActiveParticipants()
+      const snapshot = getActiveParticipants(participants, Date.now())
+      participants = snapshot.participants
+      const { active, changed } = snapshot
       controller.enqueue(
         connectedClient.encoder.encode(`event: presence\ndata: ${JSON.stringify(active)}\n\n`),
       )
@@ -97,12 +102,13 @@ export async function POST(request: Request) {
     return Response.json({ error: 'Invalid presence data' }, { status: 400 })
   }
 
-  const { changed: expired } = getActiveParticipants()
+  const snapshot = getActiveParticipants(participants, Date.now())
+  participants = snapshot.participants
   const previous = participants.get(payload.id)
   participants.set(payload.id, { ...payload, lastSeen: Date.now() })
 
   const changed =
-    expired ||
+    snapshot.changed ||
     !previous ||
     previous.name !== payload.name ||
     previous.mode !== payload.mode ||
